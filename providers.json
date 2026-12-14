@@ -1,0 +1,102 @@
+{
+  "_doc": "公网免费智力注册表。kind: nokey=直接可用; freekey=需免费注册的API key(读 keys.env 对应变量)。示例模型/额度以各站当前免费政策为准。OpenAI 兼容者走 base_url+/chat/completions。",
+  "providers": [
+    {
+      "name": "pollinations",
+      "kind": "nokey",
+      "base_url": "https://text.pollinations.ai",
+      "chat_path": "/openai",
+      "model": "openai",
+      "cooldown_s": 45,
+      "notes": "免key免登录;限 1 次/45s/IP(402 FREE_LIMIT);payload >~120KB 回 413;实测可用"
+    },
+    {
+      "name": "siliconflow",
+      "kind": "freekey",
+      "base_url": "https://api.siliconflow.cn/v1",
+      "model": "Qwen/Qwen2.5-7B-Instruct",
+      "key_env": "SILICONFLOW_API_KEY",
+      "notes": "硅基流动;注册送额度;一key覆盖 deepseek/qwen/glm 等;OpenAI兼容(推荐首选)"
+    },
+    {
+      "name": "groq",
+      "kind": "freekey",
+      "base_url": "https://api.groq.com/openai/v1",
+      "model": "llama-3.3-70b-versatile",
+      "key_env": "GROQ_API_KEY",
+      "notes": "免费层高RPM;llama/qwen等;快"
+    },
+    {
+      "name": "gemini",
+      "kind": "freekey",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model": "gemini-2.0-flash",
+      "key_env": "GEMINI_API_KEY",
+      "notes": "Google AI Studio 免费层慷慨;OpenAI兼容路径"
+    },
+    {
+      "name": "openrouter-free",
+      "kind": "freekey",
+      "base_url": "https://openrouter.ai/api/v1",
+      "model": "deepseek/deepseek-r1:free",
+      "key_env": "OPENROUTER_API_KEY",
+      "notes": "一key聚合几十个 ':free' 模型(deepseek/gemini/llama/qwen/mistral...);改 --model 取不同免费模型"
+    },
+    {
+      "name": "cerebras",
+      "kind": "freekey",
+      "base_url": "https://api.cerebras.ai/v1",
+      "model": "llama3.1-8b",
+      "key_env": "CEREBRAS_API_KEY",
+      "notes": "免费层;极快推理"
+    },
+    {
+      "name": "mistral",
+      "kind": "freekey",
+      "base_url": "https://api.mistral.ai/v1",
+      "model": "open-mistral-nemo",
+      "key_env": "MISTRAL_API_KEY",
+      "notes": "免费层(实验);open-mistral-nemo"
+    },
+    {
+      "name": "together",
+      "kind": "freekey",
+      "base_url": "https://api.together.xyz/v1",
+      "model": "meta-llama/Llama-3.3-70B-Instruct-Turbo-Free",
+      "key_env": "TOGETHER_API_KEY",
+      "notes": "部分 '-Free' 模型免费"
+    },
+    {
+      "name": "github-models",
+      "kind": "freekey",
+      "base_url": "https://models.inference.ai.azure.com",
+      "model": "gpt-4o-mini",
+      "key_env": "GITHUB_TOKEN",
+      "notes": "GitHub Models 免费层(用 GitHub PAT);含 gpt/claude/llama 等"
+    },
+    {
+      "name": "dashscope",
+      "kind": "freekey",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "model": "qwen-flash",
+      "key_env": "DASHSCOPE_API_KEY",
+      "notes": "阿里通义;新用户免费额度;OpenAI兼容"
+    },
+    {
+      "name": "qianfan",
+      "kind": "freekey",
+      "base_url": "https://qianfan.baidubce.com/v2",
+      "model": "ernie-speed-8k",
+      "key_env": "QIANFAN_API_KEY",
+      "notes": "百度文心/千帆;有免费模型档;OpenAI兼容(v2)"
+    },
+    {
+      "name": "cohere",
+      "kind": "freekey",
+      "base_url": "https://api.cohere.ai/compatibility/v1",
+      "model": "command-r-plus-08-2024",
+      "key_env": "COHERE_API_KEY",
+      "notes": "trial key 免费限速;OpenAI兼容"
+    }
+  ]
+}

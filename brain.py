@@ -40,20 +40,34 @@ def _ready(provs, keys, sensitive):
     return out
 
 
-def _ask_rotating(prompt, system, model, timeout, provs, cool):
-    """Try providers in order, update cooldown on rate-limit. Returns (ok, content, prov_name)."""
-    now = time.time()
-    for p in provs:
-        if cool.get(p["name"], 0) > now:
+def _ask_rotating(prompt, system, model, timeout, provs, cool, wait_s=0):
+    """Try providers in order, update cooldown on rate-limit. Returns (ok, content, prov_name).
+    wait_s>0: 本调用最多花 wait_s 秒穿越冷却(可多次睡→重试)，让单入口(如 pollinations 45s)
+    也能无人值守跑多块 digest，不必人工补重试。wait_s=0 时冷却即放弃(与旧行为一致)。"""
+    deadline = time.time() + wait_s if wait_s > 0 else 0.0
+    failmsg = "all providers unavailable/cooling (need a free key for volume; see .state/freebrain/keys.env)"
+    while True:
+        now = time.time()
+        for p in provs:
+            if cool.get(p["name"], 0) > now:
+                continue
+            try:
+                content, meta = fb._call(p, prompt, system, model, timeout)
+                return True, content, p["name"]
+            except Exception as e:
+                s = f"{p['name']}: {type(e).__name__} {str(e)[:120]}"
+                cool[p["name"]] = now + (p.get("cooldown_s", 60) if fb._rate_limited(s) else 20)
+                fb._save_cool(cool)
+        if deadline:
+            now = time.time()
+            if now >= deadline:
+                return False, failmsg, None
+            nxt = min([v for v in cool.values() if v > now], default=now + 3)
+            # +3s 越过限速边界(服务端按整窗 45s 计，卡点重试易仍 402)
+            delay = min(deadline - now, max(3.0, nxt - now + 3.0))
+            time.sleep(delay)
             continue
-        try:
-            content, meta = fb._call(p, prompt, system, model, timeout)
-            return True, content, p["name"]
-        except Exception as e:
-            s = f"{p['name']}: {type(e).__name__} {str(e)[:120]}"
-            cool[p["name"]] = now + (p.get("cooldown_s", 60) if fb._rate_limited(s) else 20)
-            fb._save_cool(cool)
-    return False, "all providers unavailable/cooling (need a free key for volume; see .state/freebrain/keys.env)", None
+        return False, failmsg, None
 
 
 def _read(path):
@@ -78,7 +92,7 @@ def cmd_ask(a, provs, cool):
             sys.stderr.write("[brain] ctx-file 太大，建议用 digest。仍按前 %d 字符处理。\n" % (a.chunk * 3))
             ctx = ctx[:a.chunk * 3]
         prompt = f"材料如下:\n{ctx}\n\n问题:{prompt}"
-    ok, content, pn = _ask_rotating(prompt, a.system, a.model, a.timeout, provs, cool)
+    ok, content, pn = _ask_rotating(prompt, a.system, a.model, a.timeout, provs, cool, wait_s=a.wait_rate)
     return ok, content, {"provider": pn, "mode": "ask"}
 
 
@@ -89,12 +103,12 @@ def cmd_digest(a, provs, cool):
     meta = {"chunks": len(chunks), "mode": "digest"}
     if len(chunks) == 1:
         ok, content, pn = _ask_rotating(f"按此要求处理材料：{q}\n\n材料:\n{chunks[0]}",
-                                        a.system, a.model, a.timeout, provs, cool)
+                                        a.system, a.model, a.timeout, provs, cool, wait_s=a.wait_rate)
         meta["provider"] = pn
         return ok, content, meta
     # map: 每块摘要(可并行)
     def _map(ch):
-        ok, c, pn = _ask_rotating(f"提炼这部分的要点(勿编造)：\n{ch}", None, a.model, a.timeout, provs, cool)
+        ok, c, pn = _ask_rotating(f"提炼这部分的要点(勿编造)：\n{ch}", None, a.model, a.timeout, provs, cool, wait_s=a.wait_rate)
         return (ok, c)
     summaries = []
     if a.parallel > 1:
@@ -109,7 +123,7 @@ def cmd_digest(a, provs, cool):
         return False, "map 阶段所有块失败(公网入口限速/不可用)", meta
     joined = "\n---\n".join(summaries)
     ok, content, pn = _ask_rotating(f"这是若干分段的要点，请合并成一份连贯摘要，按问题作答：{q}\n\n{joined}",
-                                    a.system, a.model, a.timeout, provs, cool)
+                                    a.system, a.model, a.timeout, provs, cool, wait_s=a.wait_rate)
     meta["provider"] = pn; meta["mapped"] = len(summaries)
     return ok, content, meta
 
@@ -119,8 +133,8 @@ def cmd_extract(a, provs, cool):
     if len(text) > a.chunk * 3:
         text = text[:a.chunk * 3]
     prompt = (f"只输出合法 JSON，严格遵守 schema，不要解释、不要 markdown 代码块。\n"
-              f"schema: {a.schema}\n要求: {a.request}\n\n材料:\n{text}")
-    ok, content, pn = _ask_rotating(prompt, "你是严格的JSON抽取器，只输出JSON。", a.model, a.timeout, provs, cool)
+              f"schema: {a.schema}\n要求: {a.prompt}\n\n材料:\n{text}")
+    ok, content, pn = _ask_rotating(prompt, "你是严格的JSON抽取器，只输出JSON。", a.model, a.timeout, provs, cool, wait_s=a.wait_rate)
     return ok, content, {"provider": pn, "mode": "extract"}
 
 
@@ -139,6 +153,8 @@ def main():
     ap.add_argument("--chunk", type=int, default=6000, help="分块字符数")
     ap.add_argument("--parallel", type=int, default=1, help="digest map 并发数(需免费key)")
     ap.add_argument("--timeout", type=int, default=90)
+    ap.add_argument("--wait-rate", type=int, default=0,
+                    help="每次调用最多花N秒穿越限速冷却(可多次睡→重试);单入口pollinations无人值守跑digest建议N≥120")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--sensitive", action="store_true", help="敏感数据：拒绝外发")
     a = ap.parse_args()

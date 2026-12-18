@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "free-external-brain"
+version = "0.1.1"
+description = "A stdlib-only external brain for local AI agents: offload public, non-sensitive summarize/extract/digest chores to free public LLM endpoints."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "free-external-brain contributors" }]
+keywords = ["ai-agents", "llm", "token-saving", "summarize", "extract", "digest", "openai"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Topic :: Text Processing",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/lasy8888/free-external-brain"
+Repository = "https://github.com/lasy8888/free-external-brain"
+Issues = "https://github.com/lasy8888/free-external-brain/issues"
+Changelog = "https://github.com/lasy8888/free-external-brain/blob/master/README.md"
+
+[project.scripts]
+freebrain = "free_external_brain.freebrain:main"
+brain = "free_external_brain.brain:main"
+
+[tool.setuptools]
+packages = ["free_external_brain"]
+
+[tool.setuptools.package-data]
+free_external_brain = ["providers.json"]

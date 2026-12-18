@@ -10,24 +10,31 @@ A tiny, stdlib-only "external brain" for local AI coding agents: offload the tok
 - **No paid key required.** Works out of the box with a free no-key endpoint (pollinations), and rotates across ~12 OpenAI-compatible providers to dodge per-site rate limits.
 - **Privacy guardrail baked in.** These are public third-party services. Never send customer PII / production data / credentials / internal code. Pass `--sensitive` and the tool refuses (exit 4), telling you to use your own internal model pool.
 
+## Install
+
+```bash
+pip install free-external-brain     # installs the `freebrain` and `brain` commands
+```
+
+Python 3 standard library only — no dependencies. Or skip the install and run the scripts
+in place from a clone (`python freebrain.py ...`, `python brain.py ...`).
+
 ## Quick start
 
 ```bash
-python freebrain.py --list                          # list providers & readiness
-python freebrain.py "explain compound interest in one sentence"
-python brain.py ask "what is the root cause of this log" --ctx-file big.log
-python brain.py digest big.log --question "any errors?"
-python brain.py extract --file rows.json --schema '{"type":"object","properties":{"id":{"type":"string"}}}' "extract all ids"
-python brain.py list
+freebrain --list                                     # list providers & readiness
+freebrain "explain compound interest in one sentence"
+brain ask "what is the root cause of this log" --ctx-file big.log
+brain digest big.log --question "any errors?"
+brain extract --file rows.json --schema '{"type":"object","properties":{"id":{"type":"string"}}}' "extract all ids"
+brain list
 ```
-
-Both scripts are Python 3 standard library only — no `pip install` needed.
 
 ## Free keys (unlock batch / parallel)
 
 Without a key, only pollinations is available (1 req / 45s per IP, payload >~120KB -> 413). For real throughput,
 grab a free key from SiliconFlow / OpenRouter / Groq / Gemini / etc. and put it in
-`.state/freebrain/keys.env` named exactly after `key_env` in `providers.json`, e.g.:
+`~/.state/freebrain/keys.env` (override the directory with `FREEBRAIN_HOME`), named exactly after `key_env` in `providers.json`, e.g.:
 
 ```
 OPENROUTER_API_KEY=sk-...
@@ -64,12 +71,13 @@ by Claude Code as a skill (the `SKILL.md` documents the exact paths and usage).
 
 | File | Role |
 |---|---|
-| `brain.py` | Facade: ask / digest / extract / list, `--sensitive` refusal |
-| `freebrain.py` | Engine: registry loader, OpenAI-compatible calls, rotation & cooldown |
-| `providers.json` | Registry of ~12 free public OpenAI-compatible providers |
+| `free_external_brain/brain.py` | Facade: ask / digest / extract / list, `--sensitive` refusal |
+| `free_external_brain/freebrain.py` | Engine: registry loader, OpenAI-compatible calls, rotation & cooldown |
+| `free_external_brain/providers.json` | Registry of ~12 free public OpenAI-compatible providers |
+| `freebrain.py` / `brain.py` | Repo-root launchers (run the scripts in place without installing) |
 | `SKILL.md` | Claude Code skill manifest / usage doc |
-| `.state/freebrain/keys.env` | Free API keys (create yourself, gitignored) |
-| `.state/freebrain/cooldown.json` | Runtime cooldown cache (auto-generated, gitignored) |
+| `~/.state/freebrain/keys.env` | Free API keys (create yourself, gitignored) |
+| `~/.state/freebrain/cooldown.json` | Runtime cooldown cache (auto-generated) |
 
 ## License
 
@@ -92,6 +100,6 @@ python brain.py digest big.log --question "有哪些报错"
 python brain.py extract --file rows.json --schema '{"type":"object","properties":{"id":{"type":"string"}}}' "抽出所有 id"
 ```
 
-只依赖 Python 3 标准库。要批量/并发，去 SiliconFlow / OpenRouter 等拿免费 key，写进 `.state/freebrain/keys.env`（变量名对应 `providers.json` 的 `key_env`）。
+只依赖 Python 3 标准库。`pip install free-external-brain` 得到 `freebrain` / `brain` 两个命令；也可以克隆后在仓库里直接 `python freebrain.py ...`。要批量/并发，去 SiliconFlow / OpenRouter 等拿免费 key，写进 `~/.state/freebrain/keys.env`（目录可用 `FREEBRAIN_HOME` 改，变量名对应 `providers.json` 的 `key_env`）。
 
 MIT License.

@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 keys.env
 cooldown.json
+
+dist/
+build/
+*.egg-info/
